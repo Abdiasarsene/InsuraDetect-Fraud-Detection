@@ -1,0 +1,16 @@
+InsuraDetect - interface web connectée à l'API InsuraFraud
+==========================================================
+Fichiers : index.html, style.css, app.js (site statique, aucune installation).
+
+1. URL de l'API : https://insurafraud.onrender.com (modifiable dans Paramètres, mot de passe développeur).
+2. CORS : l'adresse où l'interface est hébergée doit figurer dans CORS_ORIGINS côté API (Render > Environment),
+   exemple : CORS_ORIGINS=https://insuradetect.onrender.com,http://localhost:8080
+3. Test en local (ne pas ouvrir index.html par double-clic : l'origine "file://" est refusée par CORS) :
+       cd insuradetect
+       python -m http.server 8080        puis ouvrir http://localhost:8080
+4. Déploiement : Render "Static Site" / Netlify / Vercel / GitHub Pages (dossier racine = ce dossier).
+5. Premier appel lent : le plan gratuit de Render met l'API en veille ; l'interface patiente jusqu'à 2 minutes.
+
+Endpoints utilisés : POST /api/v1/analyze, POST /api/v1/explain, POST /api/v1/report,
+GET /api/v1/dashboard/summary, GET /health, GET /ready.
+Les prédictions sont enregistrées dans PostgreSQL par l'API (jamais depuis le navigateur).

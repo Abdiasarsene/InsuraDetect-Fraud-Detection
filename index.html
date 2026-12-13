@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>InsuraDetect</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside>
+  <div class="logo">Insura<b>Detect</b></div>
+  <p class="slogan">Détection des Risques dans l’Assurance</p>
+  <a href="#apercu" data-p="apercu">Vue d’ensemble</a>
+  <a href="#analyse" data-p="analyse">Nouvelle analyse</a>
+  <a href="#resultat" data-p="resultat">Résultat</a>
+  <a href="#shap" data-p="shap">Explicabilité</a>
+  <a href="#parametres" data-p="parametres">Paramètres</a>
+  <div class="apistate" id="apiState" title="État de l’API InsuraFraud"><i></i><span>API : vérification…</span></div>
+  <button class="theme" id="theme" type="button">🌙 Mode sombre</button>
+</aside>
+<main>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<section class="page" id="apercu">
+  <h1>Vue d’ensemble</h1><p class="sub">Suivi global des dossiers analysés</p>
+  <div class="banner" id="dashBanner" hidden></div>
+  <div class="grid">
+    <div class="card kpi"><small>Total des dossiers</small><div class="v" id="kT">–</div></div>
+    <div class="card kpi h"><small>Risque élevé</small><div class="v" id="kH">–</div></div>
+    <div class="card kpi m"><small>Risque modéré</small><div class="v" id="kM">–</div></div>
+    <div class="card kpi l"><small>Risque faible</small><div class="v" id="kL">–</div></div>
+  </div>
+  <div class="card"><h3 style="margin-top:0">Demandes nécessitant une attention particulière</h3>
+    <div class="tw"><table><thead><tr><th>Identifiant</th><th>Sinistre</th><th>Région</th><th>Montant</th><th>Risque</th><th>Confiance</th><th></th></tr></thead><tbody id="att"></tbody></table></div></div>
+</section>
+
+<section class="page" id="analyse">
+  <h1>Nouvelle analyse</h1><p class="sub">Téléversez le rapport d’expertise au format PDF : extraction, prédiction et explication sont réalisées automatiquement.</p>
+  <div class="drop" id="drop"><strong>Glissez un PDF ici ou cliquez pour parcourir</strong><p id="fname">Aucun fichier sélectionné</p>
+    <input type="file" id="file" accept="application/pdf" hidden></div>
+  <p><button class="btn" id="go" disabled>Vérifier le risque</button> <span class="prog" id="prog"></span></p>
+  <div class="banner err" id="ferr" hidden></div>
+</section>
+
+<section class="page" id="resultat">
+  <h1>Résultat de l’analyse</h1><p class="sub" id="rsub">Aucune analyse effectuée.</p>
+  <div id="rbody" style="display:none">
+    <div class="banner warn" id="rReview" hidden></div>
+    <div class="grid">
+      <div class="card kpi"><small>Catégorie déclarée</small><div class="v sm" id="rCat"></div></div>
+      <div class="card kpi"><small>Montant de remboursement</small><div class="v sm" id="rAmt"></div></div>
+      <div class="card kpi"><small>Statut de fraude</small><div class="v sm" id="rSt"></div></div>
+    </div>
+    <div class="card" style="margin-bottom:16px"><h3 style="margin-top:0">Variables extraites du rapport</h3>
+      <div class="dl" id="rVars"></div><div class="chips" id="rPieces"></div><p class="note" id="rMeta"></p></div>
+    <div class="row2">
+      <div class="card center"><h3 style="margin:0">Niveau des risques</h3><div class="pie" id="pie"></div><div class="leg" id="leg"></div></div>
+      <div class="card center"><h3 style="margin:0">Probabilité de la prédiction</h3>
+        <svg width="130" height="250" viewBox="0 0 120 240" id="bottle" role="img" aria-label="Jauge de probabilité">
+          <defs><clipPath id="cp"><path d="M45 6h30v22c0 12 28 18 28 40v152c0 10-8 16-18 16H35c-10 0-18-6-18-16V68c0-22 28-28 28-40z"/></clipPath></defs>
+          <g clip-path="url(#cp)"><rect width="120" height="240" fill="rgba(128,128,128,.12)"/>
+            <g id="water"><rect id="wr" x="-60" width="300" height="260" fill="#999"/>
+              <path class="wave" id="wv" d="M-60 0 q15 -9 30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 t30 0 V12 H-60z" fill="#999"/></g></g>
+          <path d="M45 6h30v22c0 12 28 18 28 40v152c0 10-8 16-18 16H35c-10 0-18-6-18-16V68c0-22 28-28 28-40z" fill="none" stroke="var(--olive)" stroke-width="3"/>
+          <text x="60" y="150" text-anchor="middle" font-size="26" font-weight="700" fill="#fff" stroke="rgba(0,0,0,.35)" stroke-width=".6" id="bp">0%</text></svg>
+        <span class="badge" id="bl"></span></div>
+    </div>
+    <p style="margin-top:18px"><button class="btn alt" id="repBtn1">Télécharger le rapport PDF</button>
+      <a class="btn ghost" href="#shap">Voir l’explicabilité</a></p>
+  </div>
+</section>
+
+<section class="page" id="shap">
+  <h1>Explicabilité</h1><p class="sub" id="xsub">Contribution de chaque variable à la prédiction (SHAP et LIME)</p>
+  <div id="xEmpty" class="card">Lancez d’abord une analyse pour voir l’explication.</div>
+  <div id="xBody" style="display:none">
+    <div class="card toolbar">
+      <div class="seg" id="xMethod"><button data-m="both">Les deux</button><button data-m="shap">SHAP</button><button data-m="lime">LIME</button></div>
+      <label class="inl">Variables affichées <select id="xTop"><option>5</option><option>8</option><option>12</option><option>20</option></select></label>
+      <button class="btn small" id="xRefresh">Actualiser</button>
+    </div>
+    <div class="banner warn" id="xWarn" hidden></div>
+    <div class="row2">
+      <div class="card" id="xShapCard"><h3 style="margin-top:0">SHAP</h3><div id="shapBars"></div></div>
+      <div class="card" id="xLimeCard"><h3 style="margin-top:0">LIME</h3><div id="limeBars"></div></div>
+    </div>
+    <div class="leg" style="justify-content:flex-start;margin:12px 0"><span><i style="background:var(--high)"></i>Augmente la probabilité du niveau prédit</span><span><i style="background:var(--low)"></i>La diminue</span></div>
+    <button class="btn alt" id="repBtn2">Télécharger le rapport PDF</button>
+  </div>
+</section>
+
+<section class="page" id="parametres">
+  <h1>Paramètres</h1><p class="sub">Réservé au développeur</p>
+  <div class="card" id="lock" style="max-width:420px"><label for="pw">Mot de passe développeur</label>
+    <input type="password" id="pw" placeholder="••••••••" autocomplete="off"><div class="err" id="pwerr"></div>
+    <button class="btn" id="unlock">Déverrouiller</button></div>
+  <div id="cfg" style="display:none">
+    <div class="row2">
+      <div class="card"><h3 style="margin-top:0">Connexion à l’API InsuraFraud</h3>
+        <label for="cApi">URL de l’API</label><input id="cApi" placeholder="https://insurafraud.onrender.com">
+        <label for="cTimeout">Délai maximal d’une requête (secondes)</label><input id="cTimeout" type="number" min="10" max="300">
+        <p style="margin:14px 0 0"><button class="btn small" id="testBtn">Tester la connexion</button></p>
+        <div class="result" id="testOut"></div>
+        <p class="note"><a id="docLink" href="#" target="_blank" rel="noopener">Documentation de l’API</a> · <a id="metLink" href="#" target="_blank" rel="noopener">Métriques Prometheus</a></p></div>
+      <div class="card"><h3 style="margin-top:0">Modèle et règles métier</h3>
+        <div class="dl one" id="mInfo"><div><span>Statut</span><b>Testez la connexion</b></div></div>
+        <p class="note">Lecture seule : le modèle (Hugging Face) et les règles se règlent côté API, via les variables d’environnement <code>HF_REPO_ID</code>, <code>CONFIDENCE_THRESHOLD</code>, <code>MARGIN_THRESHOLD</code> et <code>REVIEW_ALL_HIGH</code>.</p></div>
+      <div class="card"><h3 style="margin-top:0">Explicabilité et rapport</h3>
+        <label for="cMethod">Méthode affichée par défaut</label><select id="cMethod"><option value="both">SHAP et LIME</option><option value="shap">SHAP</option><option value="lime">LIME</option></select>
+        <label for="cTop">Nombre de variables expliquées</label><select id="cTop"><option>5</option><option>8</option><option>12</option><option>20</option></select>
+        <label>Rapport généré</label><input value="PDF : résultat, explications SHAP/LIME et aide à la décision" disabled>
+        <p class="note">Ces réglages s’appliquent à <code>/analyze</code>, <code>/explain</code> et <code>/report</code>.</p></div>
+      <div class="card"><h3 style="margin-top:0">Base de données PostgreSQL</h3>
+        <div class="dl one" id="dbInfo"><div><span>Statut</span><b>Testez la connexion</b></div></div>
+        <p class="note">Chaque analyse est enregistrée par l’API pour les futurs entraînements. Les identifiants de connexion restent sur le serveur (<code>DATABASE_URL</code>) et ne sont jamais saisis dans le navigateur.</p></div>
+    </div>
+    <p><button class="btn" id="save">Enregistrer les réglages</button> <span id="saved" class="note"></span></p>
+    <p class="note">Le mot de passe est vérifié dans le navigateur : il protège l’affichage, pas l’API.</p>
+  </div>
+</section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
